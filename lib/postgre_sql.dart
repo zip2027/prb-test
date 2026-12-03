@@ -16,7 +16,7 @@ Future<void> main() async{
 
     // Выполняем запрос на выборку
     List<List<dynamic>> results = await connection.query(
-      'SELECT email, password FROM test',
+      'SELECT name, password FROM test',
     );
     String username = 'jora';
     String hashedPassword = BCrypt.hashpw(username, BCrypt.gensalt());
