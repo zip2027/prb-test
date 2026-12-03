@@ -36,5 +36,18 @@ class QueryRepository {
     
     // Преобразуем результат БД (List<List<dynamic>>) в простой список строк
     return result.map((row) => row[0].toString()).toList();
-  }    
+  }
+  Future<List<String>> getCrews(int id) async {
+    await db.connect();
+    final result = await db.query(
+      'SELECT name FROM crew where workshop_id = @id',
+      substitutionValues: {
+        'id': id, 
+      }
+    );
+    
+    
+    // Преобразуем результат БД (List<List<dynamic>>) в простой список строк
+    return result.map((row) => row[0].toString()).toList();
+  }        
 }

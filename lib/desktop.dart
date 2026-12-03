@@ -33,10 +33,11 @@ class _HomeScreenState extends State<HomeScreen> {
   String? selectedEquipments;
   String? selectedType;
   String? selectedPriority;
+  String? selectedCrew;
   List<String> equipments = [];
   List<String> types = [];
-  List<String> prioritys= [];
-
+  List<String> prioritys = [];
+  List<String> crews = [];
 
   @override
   void initState() {
@@ -47,15 +48,21 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadData() async {
     final data = await _repo.getEquipments(1);
     final type = await _repo.getTypes();
-    final priority = await _repo.getTypes();
+    final priority = await _repo.getPrioritys();
+    final crew = await _repo.getCrews(1);
     if (!mounted) return;
 
     setState(() {
-      equipments = data.map((row) => row.toString().trim()).cast<String>().toList();
+      equipments = data
+          .map((row) => row.toString().trim())
+          .cast<String>()
+          .toList();
       types = type.map((row) => row.toString().trim()).cast<String>().toList();
-      prioritys = priority.map((row) => row.toString().trim()).cast<String>().toList();
-
-
+      prioritys = priority
+          .map((row) => row.toString().trim())
+          .cast<String>()
+          .toList();
+      crews = crew.map((row) => row.toString().trim()).cast<String>().toList();
     });
   }
 
@@ -81,9 +88,8 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     } catch (e) {
       print("❌ Ошибка записи в БД: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ошибка при сохранении')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Ошибка при сохранении')));
     }
   }
 
@@ -156,17 +162,48 @@ class _HomeScreenState extends State<HomeScreen> {
                                 );
                               }).toList(),
                             ),
-
-
+                            const SizedBox(height: 16),
+                            DropdownButton<String>(
+                              value: selectedCrew,
+                              hint: const Text('Выберите бригаду'),
+                              isExpanded: true,
+                              onChanged: (String? newValue) {
+                                setDialogState(() {
+                                  selectedCrew = newValue;
+                                });
+                              },
+                              items: crews.map((String cityName) {
+                                return DropdownMenuItem<String>(
+                                  value: cityName,
+                                  child: Text(cityName),
+                                );
+                              }).toList(),
+                            ),
 
                             // Большое поле описания с растягиванием
                             const SizedBox(height: 16),
                             SizedBox(
-                              height: 100,
+                              height: 70 ,
                               child: TextFormField(
                                 decoration: const InputDecoration(
                                   labelText: 'Описание',
                                   hintText: 'Введите описание...',
+                                  border: OutlineInputBorder(),
+                                  alignLabelWithHint: true,
+                                ),
+                                maxLines: null,
+                                minLines: 10,
+                                keyboardType: TextInputType.multiline,
+                                textInputAction: TextInputAction.newline,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              height: 70,
+                              child: TextFormField(
+                                decoration: const InputDecoration(
+                                  labelText: 'Причина',
+                                  hintText: 'Введите причину...',
                                   border: OutlineInputBorder(),
                                   alignLabelWithHint: true,
                                 ),
