@@ -1,53 +1,104 @@
 import 'package:my_app1/db_sql.dart';
+import 'package:my_app1/models.dart';
 
 class QueryRepository {
   final Database db;
 
   QueryRepository(this.db);
 
-  // ВАЖНО: тип возврата теперь Future<List<String>>
-  Future<List<String>> getEquipments(int id) async {
+  Future<List<NamedItem>> getEquipments(int workshopId) async {
     await db.connect();
     final result = await db.query(
-      'SELECT name FROM equipment WHERE workshop_id = @workshop',
-      substitutionValues: {'workshop': id},
+      'SELECT id, name FROM equipment WHERE workshop_id = @workshop',
+      substitutionValues: {'workshop': workshopId},
     );
-    
-    
-    // Преобразуем результат БД (List<List<dynamic>>) в простой список строк
-    return result.map((row) => row[0].toString()).toList();
+    return result
+        .map((row) => NamedItem(row[0] as int, row[1].toString()))
+        .toList();
   }
-  Future<List<String>> getTypes() async {
+
+  Future<List<NamedItem>> getTypes() async {
+    await db.connect();
+    final result = await db.query('SELECT id, name FROM request_type');
+    return result
+        .map((row) => NamedItem(row[0] as int, row[1].toString()))
+        .toList();
+  }
+
+  Future<List<NamedItem>> getPrioritys() async {
+    await db.connect();
+    final result = await db.query('SELECT id, name FROM request_priority');
+    return result
+        .map((row) => NamedItem(row[0] as int, row[1].toString()))
+        .toList();
+  }
+
+  Future<List<NamedItem>> getCrews(int workshopId) async {
     await db.connect();
     final result = await db.query(
-      'SELECT name FROM request_type',
+      'SELECT id, name FROM crew WHERE workshop_id = @id',
+      substitutionValues: {'id': workshopId},
     );
-    
-    
-    // Преобразуем результат БД (List<List<dynamic>>) в простой список строк
-    return result.map((row) => row[0].toString()).toList();
+    return result
+        .map((row) => NamedItem(row[0] as int, row[1].toString()))
+        .toList();
   }
-  Future<List<String>> getPrioritys() async {
+
+  Future<List<NamedItem>> getFailureCauses() async {
     await db.connect();
-    final result = await db.query(
-      'SELECT name FROM request_priority',
-    );
-    
-    
-    // Преобразуем результат БД (List<List<dynamic>>) в простой список строк
-    return result.map((row) => row[0].toString()).toList();
+    final result = await db.query('SELECT id, name FROM failure_cause');
+    return result
+        .map((row) => NamedItem(row[0] as int, row[1].toString()))
+        .toList();
   }
-  Future<List<String>> getCrews(int id) async {
-    await db.connect();
-    final result = await db.query(
-      'SELECT name FROM crew where workshop_id = @id',
+
+  Future<void> createRequest({
+    required int equipmentId,
+    required int typeId,
+    required int priorityId,
+    required int crewId,
+    required String description,
+    int? failureCauseId,
+    int statusId = 1,
+    int createdBy = 1,
+  }) async {
+    const String sql = '''
+      INSERT INTO request (
+        equipment_id,
+        type_id,
+        priority_id,
+        crew_id,
+        description,
+        failure_cause_id,
+        status_id,
+        created_by,
+        created_at
+      )
+      VALUES (
+        @equipmentId,
+        @typeId,
+        @priorityId,
+        @crewId,
+        @description,
+        @failureCauseId,
+        @statusId,
+        @createdBy,
+        CURRENT_TIMESTAMP
+      )
+    ''';
+
+    await db.query(
+      sql,
       substitutionValues: {
-        'id': id, 
-      }
+        'equipmentId': equipmentId,
+        'typeId': typeId,
+        'priorityId': priorityId,
+        'crewId': crewId,
+        'description': description,
+        'failureCauseId': failureCauseId,
+        'statusId': statusId,
+        'createdBy': createdBy,
+      },
     );
-    
-    
-    // Преобразуем результат БД (List<List<dynamic>>) в простой список строк
-    return result.map((row) => row[0].toString()).toList();
-  }        
+  }
 }

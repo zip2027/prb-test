@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:my_app1/models.dart';
 import 'package:my_app1/db_sql.dart';
 import 'package:my_app1/query_repository.dart';
 
@@ -30,14 +31,19 @@ class _HomeScreenState extends State<HomeScreen> {
   final Database _db = Database();
   late final QueryRepository _repo = QueryRepository(_db);
 
-  String? selectedEquipments;
-  String? selectedType;
-  String? selectedPriority;
-  String? selectedCrew;
-  List<String> equipments = [];
-  List<String> types = [];
-  List<String> prioritys = [];
-  List<String> crews = [];
+  NamedItem? selectedEquipment;
+  NamedItem? selectedType;
+  NamedItem? selectedPriority;
+  NamedItem? selectedCrew;
+  NamedItem? selectedFailureCause;
+
+  List<NamedItem> equipments = [];
+  List<NamedItem> types = [];
+  List<NamedItem> prioritys = [];
+  List<NamedItem> crews = [];
+  List<NamedItem> failureCauses = [];
+
+  final TextEditingController _descriptionController = TextEditingController();
 
   @override
   void initState() {
@@ -45,52 +51,99 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadData();
   }
 
-  Future<void> _loadData() async {
-    final data = await _repo.getEquipments(1);
-    final type = await _repo.getTypes();
-    final priority = await _repo.getPrioritys();
-    final crew = await _repo.getCrews(1);
-    if (!mounted) return;
+  @override
+  void dispose() {
+    _descriptionController.dispose();
+    super.dispose();
+  }
 
-    setState(() {
-      equipments = data
-          .map((row) => row.toString().trim())
-          .cast<String>()
-          .toList();
-      types = type.map((row) => row.toString().trim()).cast<String>().toList();
-      prioritys = priority
-          .map((row) => row.toString().trim())
-          .cast<String>()
-          .toList();
-      crews = crew.map((row) => row.toString().trim()).cast<String>().toList();
-    });
+  Future<void> _loadData() async {
+    try {
+      final equipData = await _repo.getEquipments(1);
+      final typeData = await _repo.getTypes();
+      final priorityData = await _repo.getPrioritys();
+      final crewData = await _repo.getCrews(1);
+      final causeData = await _repo.getFailureCauses();
+
+      if (!mounted) return;
+
+      setState(() {
+        equipments = equipData;
+        types = typeData;
+        prioritys = priorityData;
+        crews = crewData;
+        failureCauses = causeData;
+      });
+    } catch (e) {
+      print('❌ Ошибка загрузки данных: $e');
+    }
   }
 
   Future<void> saveDataToDatabase() async {
-    if (selectedEquipments == null || selectedEquipments!.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Пожалуйста, выберите оборудование!')),
-      );
+    if (selectedEquipment == null) {
+      _showError('Пожалуйста, выберите оборудование!');
+      return;
+    }
+    if (selectedType == null) {
+      _showError('Пожалуйста, выберите тип заявки!');
+      return;
+    }
+    if (selectedPriority == null) {
+      _showError('Пожалуйста, выберите приоритет!');
+      return;
+    }
+    if (selectedCrew == null) {
+      _showError('Пожалуйста, выберите бригаду!');
+      return;
+    }
+    if (_descriptionController.text.trim().isEmpty) {
+      _showError('Пожалуйста, заполните описание!');
       return;
     }
 
     try {
-      // TODO: Здесь твой реальный запрос в БД
-      // await _db.query(
-      //   'INSERT INTO requests (equipment_name) VALUES (@city)',
-      //   parameters: {'city': selectedCity},
-      // );
+      await _db.connect();
 
-      print("✅ Успешно сохраняем в БД: $selectedEquipments");
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Данные сохранены: $selectedEquipments')),
+      await _repo.createRequest(
+        equipmentId: selectedEquipment!.id,
+        typeId: selectedType!.id,
+        priorityId: selectedPriority!.id,
+        crewId: selectedCrew!.id,
+        description: _descriptionController.text.trim(),
+        failureCauseId: selectedFailureCause?.id, // null если не выбрано
+        statusId: 1, // ID статуса "Новая" — поменяй на реальный
+        createdBy: 1, // ID пользователя — поменяй на реальный
       );
+
+      _clearForm();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('✅ Заявка успешно сохранена!')),
+        );
+      }
     } catch (e) {
       print("❌ Ошибка записи в БД: $e");
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Ошибка при сохранении')));
+      _showError('Не удалось сохранить заявку: $e');
     }
+  }
+
+  void _showError(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
+  void _clearForm() {
+    setState(() {
+      selectedEquipment = null;
+      selectedType = null;
+      selectedPriority = null;
+      selectedCrew = null;
+      selectedFailureCause = null;
+      _descriptionController.clear();
+    });
   }
 
   @override
@@ -108,83 +161,99 @@ class _HomeScreenState extends State<HomeScreen> {
                       title: const Text('Введите данные для заявки'),
                       content: SizedBox(
                         width: 500,
-                        height: 500,
+                        height: 550,
                         child: Column(
                           children: [
-                            // Дропдаун оборудования
-                            DropdownButton<String>(
-                              value: selectedEquipments,
+                            DropdownButton<NamedItem>(
+                              value: selectedEquipment,
                               hint: const Text('Выберите оборудование'),
                               isExpanded: true,
-                              onChanged: (String? newValue) {
+                              onChanged: (NamedItem? newValue) {
                                 setDialogState(() {
-                                  selectedEquipments = newValue;
+                                  selectedEquipment = newValue;
                                 });
                               },
-                              items: equipments.map((String cityName) {
-                                return DropdownMenuItem<String>(
-                                  value: cityName,
-                                  child: Text(cityName),
+                              items: equipments.map((item) {
+                                return DropdownMenuItem<NamedItem>(
+                                  value: item,
+                                  child: Text(item.name),
                                 );
                               }).toList(),
                             ),
-                            const SizedBox(height: 16),
-                            DropdownButton<String>(
+                            const SizedBox(height: 12),
+                            DropdownButton<NamedItem>(
                               value: selectedType,
                               hint: const Text('Выберите тип заявки'),
                               isExpanded: true,
-                              onChanged: (String? newValue) {
+                              onChanged: (NamedItem? newValue) {
                                 setDialogState(() {
                                   selectedType = newValue;
                                 });
                               },
-                              items: types.map((String cityName) {
-                                return DropdownMenuItem<String>(
-                                  value: cityName,
-                                  child: Text(cityName),
+                              items: types.map((item) {
+                                return DropdownMenuItem<NamedItem>(
+                                  value: item,
+                                  child: Text(item.name),
                                 );
                               }).toList(),
                             ),
-                            const SizedBox(height: 16),
-                            DropdownButton<String>(
+                            const SizedBox(height: 12),
+                            DropdownButton<NamedItem>(
                               value: selectedPriority,
                               hint: const Text('Выберите приоритет задачи'),
                               isExpanded: true,
-                              onChanged: (String? newValue) {
+                              onChanged: (NamedItem? newValue) {
                                 setDialogState(() {
                                   selectedPriority = newValue;
                                 });
                               },
-                              items: prioritys.map((String cityName) {
-                                return DropdownMenuItem<String>(
-                                  value: cityName,
-                                  child: Text(cityName),
+                              items: prioritys.map((item) {
+                                return DropdownMenuItem<NamedItem>(
+                                  value: item,
+                                  child: Text(item.name),
                                 );
                               }).toList(),
                             ),
-                            const SizedBox(height: 16),
-                            DropdownButton<String>(
+                            const SizedBox(height: 12),
+                            DropdownButton<NamedItem>(
                               value: selectedCrew,
                               hint: const Text('Выберите бригаду'),
                               isExpanded: true,
-                              onChanged: (String? newValue) {
+                              onChanged: (NamedItem? newValue) {
                                 setDialogState(() {
                                   selectedCrew = newValue;
                                 });
                               },
-                              items: crews.map((String cityName) {
-                                return DropdownMenuItem<String>(
-                                  value: cityName,
-                                  child: Text(cityName),
+                              items: crews.map((item) {
+                                return DropdownMenuItem<NamedItem>(
+                                  value: item,
+                                  child: Text(item.name),
                                 );
                               }).toList(),
                             ),
-
-                            // Большое поле описания с растягиванием
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              height: 70 ,
+                            const SizedBox(height: 12),
+                            DropdownButton<NamedItem>(
+                              value: selectedFailureCause,
+                              hint: const Text(
+                                'Выберите причину (необязательно)',
+                              ),
+                              isExpanded: true,
+                              onChanged: (NamedItem? newValue) {
+                                setDialogState(() {
+                                  selectedFailureCause = newValue;
+                                });
+                              },
+                              items: failureCauses.map((item) {
+                                return DropdownMenuItem<NamedItem>(
+                                  value: item,
+                                  child: Text(item.name),
+                                );
+                              }).toList(),
+                            ),
+                            const SizedBox(height: 12),
+                            Expanded(
                               child: TextFormField(
+                                controller: _descriptionController,
                                 decoration: const InputDecoration(
                                   labelText: 'Описание',
                                   hintText: 'Введите описание...',
@@ -192,23 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   alignLabelWithHint: true,
                                 ),
                                 maxLines: null,
-                                minLines: 10,
-                                keyboardType: TextInputType.multiline,
-                                textInputAction: TextInputAction.newline,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              height: 70,
-                              child: TextFormField(
-                                decoration: const InputDecoration(
-                                  labelText: 'Причина',
-                                  hintText: 'Введите причину...',
-                                  border: OutlineInputBorder(),
-                                  alignLabelWithHint: true,
-                                ),
-                                maxLines: null,
-                                minLines: 10,
+                                minLines: 5,
                                 keyboardType: TextInputType.multiline,
                                 textInputAction: TextInputAction.newline,
                               ),
