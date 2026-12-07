@@ -1,0 +1,204 @@
+classDiagram
+  class workshop {
+    +int id
+    +varchar name
+    +varchar short_name
+    +text purpose
+    +int head_id
+    +int master_id
+  }
+  class equipment_kind {
+    +int id
+    +varchar name
+  }
+  class equipment_model {
+    +int id
+    +varchar name
+    +int kind_id
+  }
+  class equipment_status {
+    +int id
+    +varchar name
+  }
+  class equipment {
+    +int id
+    +varchar inventory_number
+    +varchar name
+    +int model_id
+    +date commissioned_on
+    +int status_id
+    +int workshop_id
+    +boolean is_critical
+  }
+  class user_role {
+    +int id
+    +varchar name
+    +text duties
+  }
+  class crew {
+    +int id
+    +varchar name
+    +int workshop_id
+    +int foreman_id
+  }
+  class app_user {
+    +int id
+    +varchar full_name
+    +varchar email
+    +varchar password_hash
+    +int role_id
+    +int workshop_id
+    +int crew_id
+    +boolean is_active
+  }
+  class refresh_token {
+    +int id
+    +int user_id
+    +varchar token_hash
+    +timestamp expires_at
+  }
+  class audit_log {
+    +bigint id
+    +int user_id
+    +varchar action
+    +varchar entity
+    +bigint record_id
+    +timestamp logged_at
+  }
+  class maintenance_type {
+    +int id
+    +varchar code
+    +varchar name
+    +int period_days
+    +text description
+  }
+  class maintenance_norm {
+    +int id
+    +int model_id
+    +int maintenance_id
+    +numeric hours_min
+    +numeric hours_max
+  }
+  class unit {
+    +int idp
+    +varchar name
+  }
+  class warehouse {
+    +int id
+    +varchar name
+  }
+  class material {
+    +int id
+    +varchar code
+    +varchar name
+    +int unit_id
+    +numeric stock
+    +numeric min_stock
+    +int warehouse_id
+  }
+  class request_type {
+    +int id
+    +varchar name
+  }
+  class request_priority {
+    +int id
+    +varchar name
+  }
+  class request_status {
+    +int id
+    +varchar name
+  }
+  class failure_cause {
+    +int id
+    +varchar name
+  }
+  class request {
+    +int id
+    +int equipment_id
+    +int type_id
+    +int priority_id
+    +int status_id
+    +int maintenance_id
+    +int failure_cause_id
+    +text description
+    +int created_by
+    +int crew_id
+    +timestamp created_at
+    +timestamp due_at
+    +timestamp started_at
+    +timestamp finished_at
+    +timestamp closed_at
+  }
+  class maintenance_schedule {
+    +int id
+    +int equipment_id
+    +int maintenance_id
+    +date planned_date
+    +int crew_id
+    +int request_id
+  }
+  class work_report {
+    +int id
+    +int request_id
+    +int author_id
+    +text report_text
+    +timestamp created_at
+  }
+  class material_writeoff {
+    +int id
+    +int request_id
+    +int material_id
+    +numeric quantity
+    +text comment
+    +int written_by
+    +timestamp written_at
+  }
+  class downtime_reason {
+    +int id
+    +varchar name
+  }
+  class downtime {
+    +int id
+    +int equipment_id
+    +int request_id
+    +int reason_id
+    +timestamp started_at
+    +timestamp ended_at
+  }
+  equipment_kind "1" <-- "*" equipment_model : kind_id
+  equipment_model "1" <-- "*" equipment : model_id
+  equipment_status "1" <-- "*" equipment : status_id
+  workshop "1" <-- "*" equipment : workshop_id
+  workshop "1" <-- "*" crew : workshop_id
+  user_role "1" <-- "*" app_user : role_id
+  workshop "1" <-- "*" app_user : workshop_id
+  crew "1" <-- "*" app_user : crew_id
+  app_user "1" <-- "*" refresh_token : user_id
+  app_user "1" <-- "*" audit_log : user_id
+  equipment_model "1" <-- "*" maintenance_norm : model_id
+  maintenance_type "1" <-- "*" maintenance_norm : maintenance_id
+  unit "1" <-- "*" material : unit_id
+  warehouse "1" <-- "*" material : warehouse_id
+  equipment "1" <-- "*" request : equipment_id
+  request_type "1" <-- "*" request : type_id
+  request_priority "1" <-- "*" request : priority_id
+  request_status "1" <-- "*" request : status_id
+  maintenance_type "1" <-- "*" request : maintenance_id
+  failure_cause "1" <-- "*" request : failure_cause_id
+  app_user "1" <-- "*" request : created_by
+  crew "1" <-- "*" request : crew_id
+  equipment "1" <-- "*" maintenance_schedule : equipment_id
+  maintenance_type "1" <-- "*" maintenance_schedule : maintenance_id
+  crew "1" <-- "*" maintenance_schedule : crew_id
+  request "1" <-- "*" maintenance_schedule : request_id
+  request "1" <-- "*" work_report : request_id
+  app_user "1" <-- "*" work_report : author_id
+  request "1" <-- "*" material_writeoff : request_id
+  material "1" <-- "*" material_writeoff : material_id
+  app_user "1" <-- "*" material_writeoff : written_by
+  equipment "1" <-- "*" downtime : equipment_id
+  request "1" <-- "*" downtime : request_id
+  downtime_reason "1" <-- "*" downtime : reason_id
+  app_user "1" <-- "*" workshop : head_id
+  app_user "1" <-- "*" workshop : master_id
+  app_user "1" <-- "*" crew : foreman_id

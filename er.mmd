@@ -1,0 +1,204 @@
+erDiagram
+  workshop {
+    int id PK
+    varchar name
+    varchar short_name
+    text purpose
+    int head_id FK
+    int master_id FK
+  }
+  equipment_kind {
+    int id PK
+    varchar name
+  }
+  equipment_model {
+    int id PK
+    varchar name
+    int kind_id FK
+  }
+  equipment_status {
+    int id P
+    varcharname
+  }
+  equipment {
+    int id PK
+    varchar inventory_number
+    varchar name
+    int model_id FK
+    date commissioned_on
+    int status_id FK
+    int workshop_id FK
+    boolean is_critical
+  }
+  user_role {
+    int id PK
+    varchar name
+    text duties
+  }
+  crew {
+    int id PK
+    varchar name
+    int workshop_id FK
+    int foreman_id FK
+  }
+  app_user {
+    int id PK
+    varchar full_name
+    varchar email
+    varchar password_hash
+    int role_id FK
+    int workshop_id FK
+    int crew_id FK
+    boolean is_active
+  }
+  refresh_token {
+    int id PK
+    int user_id FK
+    varchar token_hash
+    timestamp expires_at
+  }
+  audit_log {
+    bigint id PK
+    int user_id FK
+    varchar action
+    varchar entity
+    bigint record_id
+    timestamp logged_at
+  }
+  maintenance_type {
+    int id PK
+    varchar code
+    varchar name
+    int period_days
+    text description
+  }
+  maintenance_norm {
+    int id PK
+    int model_id FK
+    int maintenance_id FK
+    numeric hours_min
+    numeric hours_max
+  }
+  unit {
+    int id PK
+    varchar name
+  }
+  warehouse {
+    int id PK
+    varchar name
+  }
+  material {
+    int id PK
+    varchar code
+    varchar name
+    int unit_id FK
+    numeric stock
+    numeric min_stock
+    int warehouse_id FK
+  }
+  request_type {
+    int id PK
+    varchar name
+  }
+  request_priority {
+    int id PK
+    varchar name
+  }
+  request_status {
+    int id PK
+    varchar name
+  }
+  failure_cause {
+    int id PK
+    varchar name
+  }
+  request {
+    int id PK
+    int equipment_id FK
+    int type_id FK
+    int priority_id FK
+    int status_id FK
+    int maintenance_id FK
+    int failure_cause_id FK
+    text description
+    int created_by FK
+    int crew_id FK
+    timestamp created_at
+    timestamp due_at
+    timestamp started_at
+    timestamp finished_at
+    timestamp closed_at
+  }
+  maintenance_schedule {
+    int id PK
+    int equipment_id FK
+    int maintenance_id FK
+    date planned_date
+    int crew_id FK
+    int request_id FK
+  }
+  work_report {
+    int id PK
+    int request_id FK
+    int author_id FK
+    text report_text
+    timestamp created_at
+  }
+  material_writeoff {
+    int id PK
+    int request_id FK
+    int material_id FK
+    numeric quantity
+    text comment
+    int written_by FK
+    timestamp written_at
+  }
+  downtime_reason {
+    int id PK
+    varchar name
+  }
+  downtime {
+    int id PK
+    int equipment_id FK
+    int request_id FK
+    int reason_id FK
+    timestamp started_at
+    timestamp ended_at
+  }
+  equipment_kind ||--o{ equipment_model : "kind_id"
+  equipment_model ||--o{ equipment : "model_id"
+  equipment_status ||--o{ equipment : "status_id"
+  workshop ||--o{ equipment : "workshop_id"
+  workshop ||--o{ crew : "workshop_id"
+  user_role ||--o{ app_user : "role_id"
+  workshop ||--o{ app_user : "workshop_id"
+  crew ||--o{ app_user : "crew_id"
+  app_user ||--o{ refresh_token : "user_id"
+  app_user ||--o{ audit_log : "user_id"
+  equipment_model ||--o{ maintenance_norm : "model_id"
+  maintenance_type ||--o{ maintenance_norm : "maintenance_id"
+  unit ||--o{ material : "unit_id"
+  warehouse ||--o{ material : "warehouse_id"
+  equipment ||--o{ request : "equipment_id"
+  request_type ||--o{ request : "type_id"
+  request_priority ||--o{ request : "priority_id"
+  request_status ||--o{ request : "status_id"
+  maintenance_type ||--o{ request : "maintenance_id"
+  failure_cause ||--o{ request : "failure_cause_id"
+  app_user ||--o{ request : "created_by"
+  crew ||--o{ request : "crew_id"
+  equipment ||--o{ maintenance_schedule : "equipment_id"
+  maintenance_type ||--o{ maintenance_schedule : "maintenance_id"
+  crew ||--o{ maintenance_schedule : "crew_id"
+  request ||--o{ maintenance_schedule : "request_id"
+  request ||--o{ work_report : "request_id"
+  app_user ||--o{ work_report : "author_id"
+  request ||--o{ material_writeoff : "request_id"
+  material ||--o{ material_writeoff : "material_id"
+  app_user ||--o{ material_writeoff : "written_by"
+  equipment ||--o{ downtime : "equipment_id"
+  request ||--o{ downtime : "request_id"
+  downtime_reason ||--o{ downtime : "reason_id"
+  app_user ||--o{ workshop : "head_id"
+  app_user ||--o{ workshop : "master_id"
+  app_user ||--o{ crew : "foreman_id"
